@@ -8,12 +8,13 @@ use cosmic::iced::{
     futures::{SinkExt, Stream},
     stream,
 };
-use ddc_hi::{Ddc, Display};
+use ddc_hi::{Ddc, Display, FeatureCode};
 use tokio::sync::watch::Receiver;
 
 use crate::app::AppMsg;
 
-const BRIGHTNESS_CODE: u8 = 0x10;
+pub const BRIGHTNESS_CODE: u8 = 0x10;
+pub const CONTRAST_CODE: u8 = 0x12;
 
 pub type DisplayId = String;
 pub type ScreenBrightness = u16;
@@ -22,12 +23,13 @@ pub type ScreenBrightness = u16;
 pub struct MonitorInfo {
     pub name: String,
     pub brightness: u16,
+    pub contrast: u16,
 }
 
 #[derive(Debug, Clone)]
 pub enum EventToSub {
     Refresh,
-    Set(DisplayId, ScreenBrightness),
+    Set(DisplayId, ScreenBrightness, FeatureCode),
 }
 
 enum State {
@@ -73,11 +75,20 @@ pub fn sub() -> impl Stream<Item = AppMsg> {
                                 continue;
                             }
                         };
+                        let contrast = match display.handle.get_vcp_feature(CONTRAST_CODE) {
+                            Ok(v) => v.value(),
+                            Err(e) => {
+                                error!("can't get_vcp_feature: {e}");
+                                some_failed = true;
+                                continue;
+                            }
+                        };
                         debug_assert!(brightness <= 100);
 
                         let mon = MonitorInfo {
                             name: display.info.model_name.clone().unwrap_or_default(),
                             brightness,
+                            contrast,
                         };
 
                         res.insert(display.info.id.clone(), mon);
@@ -133,7 +144,7 @@ pub fn sub() -> impl Stream<Item = AppMsg> {
                                 }
                             }
                         }
-                        EventToSub::Set(id, value) => {
+                        EventToSub::Set(id, value, feature_code) => {
                             debug_assert!(value <= 100);
                             let display = displays.get_mut(&id).unwrap().clone();
 
@@ -142,7 +153,7 @@ pub fn sub() -> impl Stream<Item = AppMsg> {
                                     .lock()
                                     .unwrap()
                                     .handle
-                                    .set_vcp_feature(BRIGHTNESS_CODE, value)
+                                    .set_vcp_feature(feature_code, value)
                                 {
                                     error!("{:?}", err);
                                 }

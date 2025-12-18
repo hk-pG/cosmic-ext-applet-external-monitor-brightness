@@ -211,7 +211,7 @@ impl AppState {
                                         )
                                     })),
                             )
-                            .on_press(AppMsg::ToggleMinMaxBrightness(id.to_string()))
+                            .on_press(AppMsg::ToggleMinMaxContrast(id.to_string()))
                             .on_right_press(AppMsg::ToggleMonSettings(id.to_string()))
                             .on_scroll(|delta| {
                                 let change = match delta {

@@ -188,6 +188,7 @@ pub enum AppMsg {
     SetScreenBrightness(DisplayId, f32),
     SetScreenContrast(DisplayId, f32),
     ToggleMinMaxBrightness(DisplayId),
+    ToggleMinMaxContrast(DisplayId),
     ChangeGlobalBrightness {
         delta: f32,
     },
@@ -319,6 +320,16 @@ impl cosmic::Application for AppState {
                     self.send(EventToSub::Set(id, new_val, BRIGHTNESS_CODE));
                 }
             }
+            AppMsg::ToggleMinMaxContrast(id) => {
+                if let Some(monitor) = self.monitors.get_mut(&id) {
+                    let new_val = match monitor.slider_contrast {
+                        x if x < 0.5 => 100,
+                        _ => 0,
+                    };
+                    monitor.slider_contrast = new_val as f32 / 100.0;
+                    self.send(EventToSub::Set(id, new_val, CONTRAST_CODE));
+                }
+            }
             AppMsg::ThemeModeConfigChanged(config) => {
                 self.theme_mode_config = config;
             }
@@ -381,8 +392,11 @@ impl cosmic::Application for AppState {
             }
             AppMsg::SetMonGammaMap(id, gamma, feature_code) => {
                 if let Some(monitor) = self.monitors.get(&id) {
-                    let b = monitor.get_mapped_brightness(gamma);
-                    self.send(EventToSub::Set(id.clone(), b, feature_code));
+                    let val = match feature_code {
+                        CONTRAST_CODE => monitor.get_mapped_contrast(gamma),
+                        _ => monitor.get_mapped_brightness(gamma),
+                    };
+                    self.send(EventToSub::Set(id.clone(), val, feature_code));
                 }
 
                 self.update_monitor_config(&id, |monitor| {

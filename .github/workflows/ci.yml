@@ -15,10 +15,9 @@ env:
 jobs:
   build:
     name: Rust tests
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: rustup update
       - uses: Swatinem/rust-cache@v2
 
@@ -30,10 +29,9 @@ jobs:
 
   clippy:
     name: Clippy
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: rustup update
       - uses: Swatinem/rust-cache@v2
 
@@ -45,10 +43,9 @@ jobs:
 
   fmt:
     name: Rustfmt
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: rustup update
 
       - name: Run rustfmt
@@ -56,9 +53,16 @@ jobs:
 
   prettier:
     name: Prettier fmt
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Prettier
         run: npx prettier --check .
+
+  vendor:
+    name: Cargo vendor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Vendor
+        run: cargo vendor
